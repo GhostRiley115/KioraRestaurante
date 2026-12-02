@@ -8,6 +8,8 @@
 .footer-kiora .footer-address-link { grid-column: 2; grid-row: 1 / span 2; }
 .footer-kiora .footer-content > .footer-item:not(.footer-email):not(.footer-social) { grid-column: 3; grid-row: 1; }
 .footer-kiora .footer-email { grid-column: 3; grid-row: 2; white-space: normal; overflow-wrap: anywhere; }
+.footer-kiora .footer-email a, .footer-kiora .footer-email a:visited { color: var(--k-suave); font-size: .9375rem; line-height: 1.65; text-decoration: underline; text-underline-offset: 4px; transition: color .25s ease-in-out; }
+.footer-kiora .footer-email a:hover, .footer-kiora .footer-email a:visited:hover, .footer-kiora .footer-email a:focus-visible { color: #c9a06c; }
 .footer-kiora .footer-social { grid-column: 1; }
 .footer-kiora .footer-direitos { grid-column: 2 / span 2; gap: 6px; align-items: flex-start; }
 .footer-kiora .footer-item span, .footer-kiora .footer-direitos span { font-size: .9375rem; white-space: normal; line-height: 1.65; }
