@@ -55,7 +55,7 @@ public class GerenciamentoRazorTests
         await using var telas=new Telas();var html=await telas.Render("~/Views/Admin/Pedidos/Detalhes.cshtml",new KioraRestaurante.DTOs.Admin.PedidoDetalhesAdminDTO{StatusPagamento=KioraRestaurante.Models.Enums.StatusPagamento.Pendente,FormaPagamento=KioraRestaurante.Models.Enums.FormaPagamento.Pix,NomeCliente="<script>teste</script>"},"Administrador");
         Assert.Matches("<button[^>]*disabled[^>]*>Iniciar preparo",html);Assert.DoesNotContain("<script>teste</script>",html);Assert.Contains("&lt;script&gt;",html);
     }
-    private sealed class Telas:IAsyncDisposable
+    internal sealed class Telas:IAsyncDisposable
     {
         private readonly WebApplication _app;
         public Telas()
@@ -63,10 +63,10 @@ public class GerenciamentoRazorTests
             var b=WebApplication.CreateBuilder(new WebApplicationOptions{ApplicationName=typeof(AdminService).Assembly.GetName().Name,ContentRootPath=Path.GetTempPath(),EnvironmentName="Testing"});
             b.Services.AddDataProtection().UseEphemeralDataProtectionProvider();b.Services.AddSingleton<TimeProvider>(TimeProvider.System);b.Services.AddControllersWithViews().AddApplicationPart(typeof(AdminService).Assembly);_app=b.Build();_app.MapControllerRoute("default","{controller=Home}/{action=Index}/{id?}");
         }
-        public async Task<string> Render<T>(string caminho,T model,string cargo,string? acaoFiltro=null)
+        public async Task<string> Render<T>(string caminho,T model,string cargo,string? acaoFiltro=null,string controller="Admin")
         {
             using var scope=_app.Services.CreateScope();var http=new DefaultHttpContext{RequestServices=scope.ServiceProvider,User=new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role,cargo)],"teste"))};http.Request.Scheme="https";http.Request.Host=new("localhost");http.SetEndpoint(new Endpoint(_=>Task.CompletedTask,new EndpointMetadataCollection(),"Teste Razor"));
-            var route=new RouteData();route.Values["controller"]="Admin";route.Values["action"]="Index";
+            var route=new RouteData();route.Values["controller"]=controller;route.Values["action"]="Index";
             var action=new ActionContext(http,route,new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());var view=scope.ServiceProvider.GetRequiredService<IRazorViewEngine>().GetView(null,caminho,false);Assert.True(view.Success);
             var dados=new ViewDataDictionary<T>(new EmptyModelMetadataProvider(),new ModelStateDictionary()){Model=model};if(acaoFiltro!=null)dados["AcaoRelatorio"]=acaoFiltro;
             var temp=new TempDataDictionary(http,scope.ServiceProvider.GetRequiredService<ITempDataProvider>());await using var writer=new StringWriter();await view.View.RenderAsync(new ViewContext(action,view.View,dados,temp,writer,new HtmlHelperOptions()));return writer.ToString();

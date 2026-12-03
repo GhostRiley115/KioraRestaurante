@@ -24,11 +24,15 @@
 </div>
 <aside class="comanda-resumo"><section class="equipe-box"><h2>Conta da mesa</h2><dl class="comanda-valores"><div><dt>Produtos</dt><dd>@a.Subtotal.ToString("C",c)</dd></div><div><dt>Desconto / cortesia</dt><dd>− @a.Desconto.ToString("C",c)</dd></div><div class="comanda-total"><dt>Total</dt><dd>@a.Total.ToString("C",c)</dd></div></dl>@if(!string.IsNullOrWhiteSpace(a.MotivoDesconto)){<p class="admin-suave">Motivo do desconto: @a.MotivoDesconto</p>}
 @if(aberta){<p class="comanda-proximo-passo">@(pendentes.Any(i=>i.Situacao==SituacaoPreparo.Pronto)?"Há pratos prontos: retire na cozinha e confirme a entrega.":pendentes.Count>0?"Acompanhe os itens. A conta pode ser fechada depois que todos forem entregues.":"Todos os itens foram entregues. Você pode adicionar novos itens ou fechar a conta.")</p>}
+@if(aberta){<a class="admin-botao admin-botao-secundario comanda-ir-fechamento" href="#fechamentoMesa">Conferir fechamento</a>}
 </section>
 @if(aberta&&gestor){<details class="equipe-box"><summary>Aplicar desconto ou cortesia</summary><form asp-action="Desconto" method="post" class="equipe-form"><partial name="_ChavesComanda" model="a"/>
 <label for="tipoDesconto">Tipo de desconto</label><select id="tipoDesconto" name="Tipo"><option value="0">Valor em reais</option><option value="1">Porcentagem</option></select><label for="valorDesconto">Valor (zero remove o desconto)</label><input id="valorDesconto" name="Valor" inputmode="decimal" value="0" required/>
 <label for="motivoDesconto">Motivo</label><input id="motivoDesconto" name="Motivo" maxlength="400" required/><button type="submit">Salvar desconto</button></form></details>
 <details class="equipe-box"><summary>Trocar responsável pela mesa</summary><form asp-action="Transferir" method="post" class="equipe-form"><partial name="_ChavesComanda" model="a"/><label for="garcomDestino">Novo garçom responsável</label><select id="garcomDestino" name="GarcomId">@foreach(var g in Model.Garcons){<option value="@g.Id" selected="@(g.Id==a.GarcomId)">@g.Nome</option>}</select><button type="submit">Transferir atendimento</button></form></details>}
-@if(aberta){<partial name="_FechamentoComanda" model="a"/>}
+
 @if(a.FechadoEmUtc.HasValue){<section class="equipe-box"><h2>Conta encerrada</h2><p class="admin-suave">Fechada em @HorarioRestaurante.ParaLocal(a.FechadoEmUtc.Value).ToString("dd/MM/yyyy HH:mm").</p>@foreach(var pagamento in a.Pagamentos){<p>@TextosSalao.Pagamento(pagamento.Meio): <strong>@pagamento.Valor.ToString("C",c)</strong></p>}@if(a.Total==0){<p>Sem cobrança · cortesia ou comanda sem consumo.</p>}</section>}
-</aside></div>
+</aside>
+@if(aberta){<partial name="_FechamentoComanda" model="a"/>}
+</div>
+@section Scripts {<script src="~/js/fechamento-comanda.js" asp-append-version="true"></script>}

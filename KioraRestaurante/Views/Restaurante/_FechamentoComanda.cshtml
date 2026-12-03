@@ -1,13 +1,47 @@
 @using KioraRestaurante.ViewModels.Salao
 @model ComandaDetalhesDTO
-@{var pendentes=Model.Itens.Any(i=>i.Situacao is SituacaoPreparo.NaFila or SituacaoPreparo.EmPreparo or SituacaoPreparo.Pronto);var c=CultureInfo.GetCultureInfo("pt-BR");}
-<details class="equipe-box comanda-fechamento"><summary>Fechar conta da mesa</summary>
-@if(pendentes){<p class="admin-alerta">Ainda há itens aguardando preparo ou entrega. Entregue ou corrija esses itens antes de fechar.</p>}
-<form asp-action="Fechar" method="post" class="equipe-form" data-fechamento-comanda data-total="@Model.Total.ToString(CultureInfo.InvariantCulture)"><partial name="_ChavesComanda" model="Model"/>
-<p>Valor da conta: <strong>@Model.Total.ToString("C",c)</strong></p><p class="admin-suave">O pagamento acontece na maquininha, em dinheiro ou Pix fora do sistema. Registre aqui o que já foi recebido.</p>
-<partial name="_RecebimentoComanda" model="new RecebimentoComandaViewModel(0,Model.Total)"/>
-<details class="equipe-dividir"><summary>Dividir em mais formas de pagamento</summary>
-@for(var i=1;i<3;i++){<partial name="_RecebimentoComanda" model="new RecebimentoComandaViewModel(i,0)"/>}
-</details>
-<output class="comanda-conferencia" data-conferencia-recebimento aria-live="polite">Confira se a soma dos recebimentos corresponde ao total.</output>
-<label class="equipe-checkbox"><input name="PagamentoExternoConferido" type="checkbox" value="true" required/> Conferi o recebimento total ou a cortesia.</label><p class="admin-suave">Depois do fechamento, a mesa aguardará limpeza. A liberação é feita em uma etapa separada.</p><button type="submit" disabled="@pendentes">Confirmar fechamento</button></form></details>
+@{
+    var pendentes = Model.Itens.Any(i => i.Situacao is SituacaoPreparo.NaFila or SituacaoPreparo.EmPreparo or SituacaoPreparo.Pronto);
+    var c = CultureInfo.GetCultureInfo("pt-BR");
+}
+<section id="fechamentoMesa" class="equipe-box comanda-fechamento" aria-labelledby="tituloFechamentoMesa">
+    <div class="comanda-fechamento-topo">
+        <div><h2 id="tituloFechamentoMesa">Fechar conta da mesa</h2><p class="admin-suave">Confira os recebimentos antes de encerrar a conta.</p></div>
+        <p class="comanda-fechamento-total">Valor da conta <strong>@Model.Total.ToString("C", c)</strong></p>
+    </div>
+    @if (pendentes)
+    {
+        <p class="admin-alerta" role="status">Ainda há itens aguardando preparo ou entrega. Entregue ou corrija esses itens antes de fechar.</p>
+    }
+    <form asp-action="Fechar" method="post" class="equipe-form" data-fechamento-comanda data-total="@Model.Total.ToString(CultureInfo.InvariantCulture)">
+        <partial name="_ChavesComanda" model="Model" />
+        @if (Model.Total > 0)
+        {
+            <p class="admin-suave">O pagamento acontece na maquininha, em dinheiro ou Pix fora do sistema. Registre aqui somente o que já foi recebido.</p>
+            <div class="comanda-recebimentos" data-recebimentos>
+                <partial name="_RecebimentoComanda" model="new RecebimentoComandaViewModel(0, Model.Total)" />
+            </div>
+            <button type="button" class="comanda-adicionar-recebimento" data-adicionar-recebimento hidden>+ Dividir em mais formas de pagamento</button>
+            <template data-modelo-recebimento><partial name="_RecebimentoComanda" model="new RecebimentoComandaViewModel(1, 0)" /></template>
+            <noscript>
+                <p class="admin-suave">Para dividir, distribua o total entre os recebimentos. Deixe em zero os que não forem utilizados.</p>
+                <div class="comanda-recebimentos">
+                    @for (var i = 1; i < 3; i++)
+                    {
+                        <partial name="_RecebimentoComanda" model="new RecebimentoComandaViewModel(i, 0)" />
+                    }
+                </div>
+            </noscript>
+        }
+        else
+        {
+            <p class="comanda-sem-cobranca">@(Model.Subtotal > 0 ? "Cortesia integral: não há valor a receber nesta conta." : "Esta comanda está sem consumo e não tem valor a receber.") Nenhum pagamento será registrado.</p>
+        }
+        <output class="comanda-conferencia" data-conferencia-recebimento aria-live="polite" tabindex="-1">@(Model.Total > 0 ? "Confira se a soma dos recebimentos corresponde ao total." : "Confira a conta sem cobrança antes de encerrar.")</output>
+        <label class="equipe-checkbox"><input name="PagamentoExternoConferido" type="checkbox" value="true" required /> @(Model.Total > 0 ? "Conferi o recebimento total desta conta." : "Conferi a cortesia ou a ausência de consumo desta conta.")</label>
+        <div class="comanda-fechamento-acoes">
+            <button type="submit" data-confirmar-fechamento disabled="@pendentes">Confirmar fechamento</button>
+            <p class="admin-suave">Depois do fechamento, a mesa ficará aguardando limpeza. Clique em “Mesa limpa: liberar atendimento” quando ela estiver pronta para outro grupo.</p>
+        </div>
+    </form>
+</section>
