@@ -78,18 +78,6 @@
         const vazio = document.querySelector("[data-produtos-vazios]");
         if (vazio) vazio.hidden = [...document.querySelectorAll("[data-produto-salao]")].some(p => !p.hidden);
     });
-    const dinheiro = centavos => (centavos / 100).toLocaleString("pt-BR", { style:"currency",currency:"BRL" });
-    const centavos = texto => { const t = texto.trim().replace(",", "."); if (!/^\d{1,8}(\.\d{1,2})?$/.test(t)) return null; const [reais, cents = ""] = t.split("."); return Number(reais) * 100 + Number(cents.padEnd(2,"0")); };
-    document.querySelectorAll("[data-fechamento-comanda]").forEach(form => {
-        const atualizar = () => {
-            const valores = [...form.querySelectorAll("[data-valor-recebido]")].map(e => centavos(e.value));
-            const saida = form.querySelector("[data-conferencia-recebimento]");
-            if (valores.some(v => v === null)) { saida.textContent = "Confira os valores recebidos. Use até duas casas decimais."; return; }
-            const soma = valores.reduce((a,b) => a+b,0); const total = Math.round(Number(form.dataset.total)*100); const falta = total-soma;
-            saida.textContent = falta === 0 ? `Soma conferida: ${dinheiro(soma)}.` : falta > 0 ? `Registrado ${dinheiro(soma)}. Faltam ${dinheiro(falta)}.` : `Os recebimentos ultrapassam a conta em ${dinheiro(-falta)}.`;
-        };
-        form.addEventListener("input", atualizar); atualizar();
-    });
     const itens = [...document.querySelectorAll("[data-cozinha-item]")];
     if (!document.getElementById("filaCozinha")) return;
     const url = new URL(window.location.href);

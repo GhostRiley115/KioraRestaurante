@@ -71,7 +71,8 @@ public class RestauranteController(ConsultaSalaoService consulta,ComandaService 
     [HttpPost,EnableRateLimiting("salao")] public Task<IActionResult> Desconto(DescontoComandaDTO dto)=>Alterar(()=>comandas.Descontar(Id,dto),dto.AtendimentoId,nameof(Comanda));
     [HttpPost,EnableRateLimiting("salao")] public Task<IActionResult> Fechar(FecharComandaDTO dto)
     {
-        dto.Pagamentos=(dto.Pagamentos??[]).Where(p=>p.Valor!=0).ToList();
+        // Recebimentos vazios devem chegar à validação do serviço, sem causar erro ao filtrar os campos de valor zero.
+        dto.Pagamentos=(dto.Pagamentos??[]).Where(p=>p==null||p.Valor!=0).ToList();
         return Alterar(()=>comandas.Fechar(Id,dto),dto.AtendimentoId,nameof(Comanda));
     }
     [HttpPost,EnableRateLimiting("salao")] public Task<IActionResult> Liberar(ComandaComandoDTO dto)=>Alterar(()=>comandas.Liberar(Id,dto));
