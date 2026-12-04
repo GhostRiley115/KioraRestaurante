@@ -1,4 +1,5 @@
 using KioraRestaurante.Filters;
+using KioraRestaurante.Models.Enums;
 using KioraRestaurante.DTOs.Usuario;
 using KioraRestaurante.ViewModels;
 using System.ComponentModel.DataAnnotations;
@@ -219,7 +220,10 @@ namespace KioraRestaurante.Controllers
                 sucesso = true,
                 mensagem = $"Bem-vindo(a), {usuario.Nome}!",
                 nome = usuario.Nome,
-                redirecionarPara = ObterDestinoLocal(model.ReturnUrl) ?? (usuario.Tipo != KioraRestaurante.Models.Enums.TipoUsuario.Cliente ? Url.Action("Index", "Restaurante") : null)
+                redirecionarPara = ObterDestinoLocal(model.ReturnUrl) ??
+                    (usuario.Tipo is not (TipoUsuario.Cliente or TipoUsuario.Administrador)
+                        ? Url.Action("Index", "Restaurante")
+                        : null)
             });
         }
 

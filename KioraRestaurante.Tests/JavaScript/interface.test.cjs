@@ -61,6 +61,11 @@ for (const falha of ['http','rede']) test('Desativação permite nova tentativa 
     await btn.handlers.click();assert.equal(btn.disabled,false);assert.equal(btn.textContent,'Desativar');
     assert.equal(a.destinos.length,0);assert.ok(a.elementos.mensagemDesativarConta.textContent);
 });
+test('Login sem destino mantém a página atual e atualiza o menu',async()=>{
+    const a=ambiente(['formLogin','mensagemLogin'],async()=>resposta({sucesso:true,redirecionarPara:null}));
+    carregar(a,'conta.js');await a.elementos.formLogin.handlers.submit({preventDefault(){}});
+    assert.deepEqual(a.destinos,['reload']);
+});
 test('Login usa o destino validado devolvido pelo servidor',async()=>{
     const a=ambiente(['formLogin','mensagemLogin'],async()=>resposta({sucesso:true,redirecionarPara:'/Pedido/Checkout'}));
     carregar(a,'conta.js');await a.elementos.formLogin.handlers.submit({preventDefault(){}});
