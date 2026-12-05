@@ -36,8 +36,10 @@ Erros: 400 para formato inválido/CSRF; 401 sem sessão válida; 403 sem permiss
 | `GET /api/salao/grupos?dia=2026-11-07` | Reservas e fila aguardando chegada/acomodação. O dia é opcional. |
 | `GET /api/salao/garcons` | Responsáveis disponíveis para acomodação/transferência. |
 | `GET /api/salao/cardapio` | Produtos e preços atuais para o salão. Garçom e gestão. |
-| `GET /api/salao/comandas/{id}` | Consumo, subtotal, desconto, total, versão, recebimentos e histórico. Garçom responsável ou gestão. |
+| `GET /api/salao/comandas/{id}` | Consumo, subtotal, desconto, total, versão, recebimentos e histórico. Qualquer garçom ou gestão. |
 | `GET /api/salao/cozinha?origem=salao` | Itens ativos, etapas e versões. `origem` pode ser `salao` ou `delivery`; sem o filtro, retorna ambas as origens para a cozinha compartilhada. Cozinha e gestão. |
+| `GET /api/salao/retiradas` | Itens físicos atualmente prontos em comandas abertas. Qualquer garçom e gestão. |
+| `GET /api/salao/historico-itens?dia=2026-12-05&uso=entregas&pagina=1` | Histórico físico por data, mesa opcional (`mesaId`) e página. `uso=entregas`: garçom e gestão; `uso=cozinha`: cozinha e gestão. |
 | `GET /api/salao/relatorio?dia=2026-11-07&comparar=2026-11-06` | Comparação de vendas físicas. Gerente e administrador. |
 | `GET /api/equipe/notificacoes?pagina=1` | Lista paginada da própria conta. |
 | `GET /api/equipe/notificacoes/{id}` | Mensagem completa da própria conta. Inclui, quando aplicável, `atendimentoId`, `pedidoId` e `reservaCodigo`. |
@@ -81,6 +83,8 @@ Exemplo de nova rodada, depois de consultar a versão da comanda:
 | `/api/salao/comandas/fechar` | `pagamentoExternoConferido: true`, `pagamentos`: lista de `meio`, `valor`, `referencia` opcional até 100 caracteres. A soma deve ser igual à conta. |
 | `/api/salao/comandas/liberar` | Sem campos adicionais. A conta precisa estar fechada e aguardando limpeza. |
 
+Qualquer garçom pode consultar a comanda, lançar rodadas e confirmar a entrega. Corrigir antes do preparo, fechar a conta e liberar a mesa continuam restritos ao garçom responsável ou à gestão. Após iniciar preparo, correções exigem gestão e motivo. A transferência e o desconto continuam restritos à gestão.
+
 Meios de pagamento: 0 dinheiro, 1 cartão de crédito, 2 cartão de débito, 3 Pix, 4 outro. São registros de recebimento externo. Não envie número de cartão, código de segurança, senha ou dados da maquininha. Em cortesia integral/conta zerada, a lista pode estar vazia; a conferência ainda é obrigatória.
 
 ## Cozinha
@@ -100,7 +104,17 @@ Meios de pagamento: 0 dinheiro, 1 cartão de crédito, 2 cartão de débito, 3 P
 
 Para delivery, use `origem: "delivery"`, `itemDeliveryId` numérico e `itemSalaoId: null`. A versão é a do item retornado pela fila. A ação pode ser `iniciar` ou `pronto`, uma etapa por vez. Marcar pronto no salão cria o aviso de retirada; a entrega à mesa é registrada pelo garçom em outro endpoint. No delivery, pronto não altera o pedido para Entregue.
 
+Para corrigir uma finalização equivocada de item **físico**, envie `acao: "retomar"`, `origem: "salao"`, `itemSalaoId`, a versão atual do item, uma nova `chaveSolicitacao` e `motivo` obrigatório de até 400 caracteres. Somente Cozinha, Gerente e Administrador podem fazer isso, enquanto o item estiver Pronto e a comanda aberta. Itens entregues, cancelados ou de delivery não podem voltar por essa ação. A alteração registra responsável e motivo, remove o horário de pronto e preserva o início do preparo. Para `iniciar` e `pronto`, omita `motivo`; reenvios devem preservar o corpo original.
+
 Estados de preparo retornados como número: 0 Na fila, 1 Em preparo, 2 Pronto para retirada, 3 Entregue à mesa, 4 Cancelado. Estados da comanda: 0 Aberto, 1 Aguardando limpeza, 2 Encerrado, 3 Cancelado. Reservas mantêm os valores existentes e acrescentam 7 Aguardando chegada. O aplicativo deve usar esses estados para desenhar a interface, mas o servidor sempre valida a permissão e a transição.
+
+## Retiradas e históricos físicos
+
+`GET /api/salao/retiradas` retorna um array com `itemId`, `atendimentoId`, `mesaId`, `mesa`, `nome`, `quantidade`, `observacao`, `composicao`, `situacao`, `enviadoEmUtc`, `prontoEmUtc`, `entregueEmUtc`, `versaoItem`, `versaoAtendimento` e `podeRetomarPreparo`. Use `versaoAtendimento` para confirmar a entrega; o preparo usa `versaoItem`. Abra a comanda pelo `atendimentoId`.
+
+`GET /api/salao/historico-itens` retorna `{ itens, pagina, totalPaginas, totalItens, mesas }`, com 30 itens por página e o mesmo DTO dos itens. O dia usa Brasília, aceita datas de 2020 até hoje e assume hoje se omitido. `mesaId` é opcional. `uso=entregas` consulta itens entregues pela data de entrega; `uso=cozinha` consulta itens atualmente prontos ou entregues pela data de finalização. Comandas já encerradas continuam no histórico. `mesas` contém `{ id, nome }` para todas as mesas com resultados naquele dia e uso, antes de filtrar a mesa ou paginar.
+
+Os avisos ativos devem vir de `/retiradas`, que consulta o estado atual dos itens: uma entrega ou retorno ao preparo retira o prato dessa lista. Consulte novamente ao voltar à home ou enquanto a tela estiver em primeiro plano. Não apague notificações antigas para simular esse comportamento: elas permanecem como registros históricos.
 
 ## Avisos no aplicativo
 
@@ -108,7 +122,7 @@ Consulte a lista com a sessão do funcionário. A resposta traz somente os aviso
 
 `POST /api/equipe/notificacoes/ler` com `{ "id": "UUID-DO-AVISO" }`. Use Bearer válido ou, no acesso por cookie, CSRF.
 
-Um item pronto identifica a mesa, quantidade, nome e observações, com `atendimentoId` para abrir a comanda. Transferir o atendimento gera aviso ao novo responsável. O aplicativo pode consultar periodicamente enquanto estiver em uso; esta versão não entrega push com o aplicativo fechado.
+As notificações retornam também `tipo` como string. Separe `ItemSalaoPronto` dos comunicados gerais e use `/retiradas` para exibir o que ainda precisa ser entregue. Um item pronto identifica a mesa, quantidade, nome e observações, com `atendimentoId` para abrir a comanda. Transferir o atendimento gera aviso ao novo responsável. O aplicativo pode consultar periodicamente enquanto estiver em uso; esta versão não entrega push com o aplicativo fechado.
 
 ## Gestão de funcionários
 

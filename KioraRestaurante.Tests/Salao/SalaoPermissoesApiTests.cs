@@ -55,11 +55,13 @@ public class SalaoPermissoesApiTests
 
         var aviso = Assert.Single(
             (await avisos.Listar(b.Garcom.Id, 1)).Itens);
+        Assert.Equal("ItemSalaoPronto", aviso.Tipo);
 
         Assert.True(
             (await avisos.Detalhe(
                 b.Garcom.Id,
                 aviso.Id)).NaoLida);
+        Assert.Equal("ItemSalaoPronto",(await avisos.Detalhe(b.Garcom.Id,aviso.Id)).Tipo);
 
         await Assert.ThrowsAsync<KeyNotFoundException>(
             () => avisos.Detalhe(

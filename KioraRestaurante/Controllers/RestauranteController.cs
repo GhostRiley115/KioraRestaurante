@@ -47,7 +47,7 @@ public class RestauranteController(ConsultaSalaoService consulta,ComandaService 
     [HttpGet] public Task<IActionResult> Comanda(Guid id)=>Consultar(async()=>View(new ComandaSalaoViewModel(await consulta.Comanda(Id,id),await produtos.ListarCardapio(null),await consulta.Garcons(Id))));
     [HttpGet] public Task<IActionResult> Cozinha()=>Consultar(async()=>{
         var fila=await cozinha.Fila(Id);
-        ViewData["Correcoes"]=(await notificacoes.Listar(Id,1)).Itens.Where(n=>n.Titulo.Contains("correção no pedido",StringComparison.Ordinal)).Take(5).ToList();
+        ViewData["Correcoes"]=(await notificacoes.Listar(Id,1)).Itens.Where(n=>n.Tipo=="CorrecaoCozinha").Take(5).ToList();
         return View(fila);
     });
     [HttpGet] public Task<IActionResult> Relatorio(DateOnly? dia,DateOnly? comparar)=>Consultar(async()=>View(await consulta.Relatorio(Id,dia??horarios.Hoje,comparar??horarios.Hoje.AddDays(-1))));

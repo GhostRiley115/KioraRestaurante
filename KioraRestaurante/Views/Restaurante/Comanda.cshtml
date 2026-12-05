@@ -2,10 +2,10 @@
 @using KioraRestaurante.ViewModels.Salao
 @model ComandaSalaoViewModel
 @using KioraRestaurante.Services.Salao
-@{var a=Model.Comanda;ViewData["Title"]=$"Comanda · {a.Mesa}";var c=CultureInfo.GetCultureInfo("pt-BR");var gestor=User.IsInRole("Administrador")||User.IsInRole("Gerente");var aberta=a.Situacao==SituacaoAtendimento.Aberto;var consumo=a.Itens.Where(i=>i.Situacao!=SituacaoPreparo.Cancelado).ToList();var pendentes=consumo.Where(i=>i.Situacao!=SituacaoPreparo.Entregue).ToList();}
+@{var a=Model.Comanda;ViewData["Title"]=$"Comanda · {a.Mesa}";var c=CultureInfo.GetCultureInfo("pt-BR");var gestor=User.IsInRole("Administrador")||User.IsInRole("Gerente");var propria=gestor||User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value==a.GarcomId.ToString();var aberta=a.Situacao==SituacaoAtendimento.Aberto;var consumo=a.Itens.Where(i=>i.Situacao!=SituacaoPreparo.Cancelado).ToList();var pendentes=consumo.Where(i=>i.Situacao!=SituacaoPreparo.Entregue).ToList();}
 <a asp-action="Index" class="equipe-voltar">← Voltar ao salão</a>
 <header class="admin-cabecalho"><div><span class="admin-sobretitulo">ATENDIMENTO PRESENCIAL</span><h1>@a.Mesa <span class="equipe-status @(aberta?"estado-ocupada":a.Situacao==SituacaoAtendimento.AguardandoLimpeza?"estado-limpeza":"estado-inativa")">@TextosSalao.Atendimento(a.Situacao)</span></h1><p class="admin-suave">@a.NomeGrupo · @a.Pessoas pessoa(s) · Responsável: @a.Garcom<br/>Início: @HorarioRestaurante.ParaLocal(a.AbertoEmUtc).ToString("dd/MM/yyyy HH:mm")</p></div><a asp-action="Comanda" asp-route-id="@a.Id" class="admin-botao admin-botao-secundario">Atualizar atendimento</a></header>
-@if(a.Situacao==SituacaoAtendimento.AguardandoLimpeza){<section class="equipe-aviso-limpeza"><div><h2>Conta fechada. Falta liberar a mesa.</h2><p>Conclua a limpeza para receber o próximo grupo.</p></div><form asp-action="Liberar" method="post"><partial name="_ChavesComanda" model="a"/><button type="submit">Mesa limpa: liberar atendimento</button></form></section>}
+@if(a.Situacao==SituacaoAtendimento.AguardandoLimpeza){<section class="equipe-aviso-limpeza"><div><h2>Conta fechada. Falta liberar a mesa.</h2><p>Conclua a limpeza para receber o próximo grupo.</p></div>@if(propria){<form asp-action="Liberar" method="post"><partial name="_ChavesComanda" model="a"/><button type="submit">Mesa limpa: liberar atendimento</button></form>}</section>}
 <div class="comanda-workspace"><div class="comanda-principal">
 @if(aberta){<nav class="equipe-abas" aria-label="Tarefas da comanda"><button type="button" data-comanda-aba="consumo" aria-pressed="true">Consumo da mesa · @consumo.Sum(i=>i.Quantidade)</button><button type="button" data-comanda-aba="cardapio" aria-pressed="false">+ Adicionar itens</button></nav>}
 <section data-comanda-painel="consumo"><div class="admin-secao-topo"><h2>Consumo da mesa</h2><span class="admin-suave">@consumo.Sum(i=>i.Quantidade) unidade(s)</span></div>
@@ -23,8 +23,8 @@
 @if(a.Historico.Count==0){<p class="admin-suave">Nenhuma movimentação registrada.</p>}@foreach(var h in a.Historico){<p>@HorarioRestaurante.ParaLocal(h.DataUtc).ToString("dd/MM HH:mm") · <strong>@h.Responsavel</strong><br/>@h.Descricao</p>}</details>
 </div>
 <aside class="comanda-resumo"><section class="equipe-box"><h2>Conta da mesa</h2><dl class="comanda-valores"><div><dt>Produtos</dt><dd>@a.Subtotal.ToString("C",c)</dd></div><div><dt>Desconto / cortesia</dt><dd>− @a.Desconto.ToString("C",c)</dd></div><div class="comanda-total"><dt>Total</dt><dd>@a.Total.ToString("C",c)</dd></div></dl>@if(!string.IsNullOrWhiteSpace(a.MotivoDesconto)){<p class="admin-suave">Motivo do desconto: @a.MotivoDesconto</p>}
-@if(aberta){<p class="comanda-proximo-passo">@(pendentes.Any(i=>i.Situacao==SituacaoPreparo.Pronto)?"Há pratos prontos: retire na cozinha e confirme a entrega.":pendentes.Count>0?"Acompanhe os itens. A conta pode ser fechada depois que todos forem entregues.":"Todos os itens foram entregues. Você pode adicionar novos itens ou fechar a conta.")</p>}
-@if(aberta){<a class="admin-botao admin-botao-secundario comanda-ir-fechamento" href="#fechamentoMesa">Conferir fechamento</a>}
+@if(aberta){<p class="comanda-proximo-passo">@(pendentes.Any(i=>i.Situacao==SituacaoPreparo.Pronto)?"Há pratos prontos: retire na cozinha e confirme a entrega.":pendentes.Count>0?"Acompanhe os itens. A conta pode ser fechada depois que todos forem entregues.":"Todos os itens foram entregues. O responsável pela mesa ou a gerência pode conferir o fechamento.")</p>}
+@if(aberta&&propria){<a class="admin-botao admin-botao-secundario comanda-ir-fechamento" href="#fechamentoMesa">Conferir fechamento</a>}
 </section>
 @if(aberta&&gestor){<details class="equipe-box"><summary>Aplicar desconto ou cortesia</summary><form asp-action="Desconto" method="post" class="equipe-form"><partial name="_ChavesComanda" model="a"/>
 <label for="tipoDesconto">Tipo de desconto</label><select id="tipoDesconto" name="Tipo"><option value="0">Valor em reais</option><option value="1">Porcentagem</option></select><label for="valorDesconto">Valor (zero remove o desconto)</label><input id="valorDesconto" name="Valor" inputmode="decimal" value="0" required/>
@@ -33,6 +33,6 @@
 
 @if(a.FechadoEmUtc.HasValue){<section class="equipe-box"><h2>Conta encerrada</h2><p class="admin-suave">Fechada em @HorarioRestaurante.ParaLocal(a.FechadoEmUtc.Value).ToString("dd/MM/yyyy HH:mm").</p>@foreach(var pagamento in a.Pagamentos){<p>@TextosSalao.Pagamento(pagamento.Meio): <strong>@pagamento.Valor.ToString("C",c)</strong></p>}@if(a.Total==0){<p>Sem cobrança · cortesia ou comanda sem consumo.</p>}</section>}
 </aside>
-@if(aberta){<partial name="_FechamentoComanda" model="a"/>}
+@if(aberta&&propria){<partial name="_FechamentoComanda" model="a"/>}
 </div>
 @section Scripts {<script src="~/js/fechamento-comanda.js" asp-append-version="true"></script>}
