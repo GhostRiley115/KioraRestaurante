@@ -42,7 +42,7 @@ public class NotificacaoService(AppDbContext db, IDataProtectionProvider proteca
         var itens = await query.OrderByDescending(n => n.Notificacao.CriadaEmUtc).ThenBy(n => n.NotificacaoId)
             .Skip((pagina - 1) * 20).Take(20).Select(n => new ItemNotificacaoDTO(n.NotificacaoId, n.Notificacao.Titulo,
                 n.Notificacao.Mensagem, DateTime.SpecifyKind(n.Notificacao.CriadaEmUtc,DateTimeKind.Utc), n.LidaEmUtc == null,
-                n.Notificacao.PedidoId != null || n.Notificacao.ReservaId != null || n.Notificacao.CupomId != null || n.Notificacao.AtendimentoId != null, n.Notificacao.AtendimentoId, n.Notificacao.PedidoId, n.Notificacao.Reserva == null ? null : n.Notificacao.Reserva.Codigo)).ToListAsync(ct);
+                n.Notificacao.PedidoId != null || n.Notificacao.ReservaId != null || n.Notificacao.CupomId != null || n.Notificacao.AtendimentoId != null, n.Notificacao.AtendimentoId, n.Notificacao.PedidoId, n.Notificacao.Reserva == null ? null : n.Notificacao.Reserva.Codigo, n.Notificacao.Tipo.ToString())).ToListAsync(ct);
         return new(itens, pagina, paginas, await query.CountAsync(n => n.LidaEmUtc == null, ct));
     }
 
@@ -51,7 +51,7 @@ public class NotificacaoService(AppDbContext db, IDataProtectionProvider proteca
         var tipo = await Tipo(usuarioId, ct);
         return await Minhas(usuarioId, tipo).AsNoTracking().Where(n => n.NotificacaoId == id)
             .Select(n => new ItemNotificacaoDTO(n.NotificacaoId, n.Notificacao.Titulo, n.Notificacao.Mensagem, DateTime.SpecifyKind(n.Notificacao.CriadaEmUtc,DateTimeKind.Utc),
-                n.LidaEmUtc == null, n.Notificacao.PedidoId != null || n.Notificacao.ReservaId != null || n.Notificacao.CupomId != null || n.Notificacao.AtendimentoId != null, n.Notificacao.AtendimentoId, n.Notificacao.PedidoId, n.Notificacao.Reserva == null ? null : n.Notificacao.Reserva.Codigo))
+                n.LidaEmUtc == null, n.Notificacao.PedidoId != null || n.Notificacao.ReservaId != null || n.Notificacao.CupomId != null || n.Notificacao.AtendimentoId != null, n.Notificacao.AtendimentoId, n.Notificacao.PedidoId, n.Notificacao.Reserva == null ? null : n.Notificacao.Reserva.Codigo, n.Notificacao.Tipo.ToString()))
             .SingleOrDefaultAsync(ct) ?? throw new KeyNotFoundException();
     }
 

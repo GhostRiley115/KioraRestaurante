@@ -23,8 +23,10 @@ public class CozinhaService(AppDbContext db,AcessoSalaoService acesso,ComandoSal
     public async Task Atualizar(int usuarioId,PreparoItemDTO dto,CancellationToken ct=default)
     {
         await acesso.Exigir(usuarioId,ct,TipoUsuario.Cozinha,TipoUsuario.Gerente);Validator.ValidateObject(dto,new(dto),true);
-        if(dto.Acao is not ("iniciar" or "pronto"))throw new ValidationException("Escolha iniciar preparo ou marcar pronto.");
+        if(dto.Acao is not ("iniciar" or "pronto" or "retomar"))throw new ValidationException("Escolha iniciar, marcar pronto ou retomar o preparo.");
         if(dto.Origem is not ("salao" or "delivery"))throw new ValidationException("Origem do item inválida.");
+        if(dto.Acao=="retomar"&&(dto.Origem!="salao"||string.IsNullOrWhiteSpace(dto.Motivo)))
+            throw new ValidationException("Para retomar um item do salão, informe o motivo.");
         await comandos.Executar(usuarioId,"cozinha-"+dto.Acao,dto.ChaveSolicitacao,dto,async()=>
         {
             if(dto.Origem=="salao")
@@ -36,6 +38,12 @@ public class CozinhaService(AppDbContext db,AcessoSalaoService acesso,ComandoSal
                 ExigirEtapa(item.Situacao,dto.Acao);
                 item.Versao=Guid.NewGuid();item.Atendimento.Versao=Guid.NewGuid();
                 if(dto.Acao=="iniciar"){item.Situacao=SituacaoPreparo.EmPreparo;item.IniciadoEmUtc=Agora;}
+                else if(dto.Acao=="retomar")
+                {
+                    // Mantém o início original; a retirada deixa de estar pendente até o próximo aviso de pronto.
+                    item.Situacao=SituacaoPreparo.EmPreparo;item.ProntoEmUtc=null;
+                    return new(item.AtendimentoId,item.AtendimentoId,$"Preparo retomado: {item.Quantidade} × {item.NomeProduto}. Motivo: {dto.Motivo!.Trim()}.");
+                }
                 else {item.Situacao=SituacaoPreparo.Pronto;item.ProntoEmUtc=Agora;await avisos.Pronto(item.Atendimento,item,ct);}
                 return new(item.AtendimentoId,item.AtendimentoId,$"Cozinha: {item.Quantidade} × {item.NomeProduto} — {item.Situacao}.");
             }
@@ -54,7 +62,8 @@ public class CozinhaService(AppDbContext db,AcessoSalaoService acesso,ComandoSal
     }
     private static void ExigirEtapa(SituacaoPreparo atual,string acao)
     {
-        if(acao=="iniciar"&&atual!=SituacaoPreparo.NaFila||acao=="pronto"&&atual!=SituacaoPreparo.EmPreparo)
+        if(acao=="iniciar"&&atual!=SituacaoPreparo.NaFila||acao=="pronto"&&atual!=SituacaoPreparo.EmPreparo
+            ||acao=="retomar"&&atual!=SituacaoPreparo.Pronto)
             throw new ValidationException("O item mudou de etapa. Atualize a fila antes de continuar.");
     }
 }

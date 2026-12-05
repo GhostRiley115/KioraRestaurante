@@ -32,6 +32,9 @@ public class SalaoApiController(ConsultaSalaoService consulta,ComandaService com
     [HttpGet("grupos")] public Task<IActionResult> Grupos(DateOnly? dia,CancellationToken ct)=>Executar(async()=>await portaria.Grupos(Id,dia,ct));
     [HttpGet("cardapio")] public Task<IActionResult> Cardapio()=>Executar(async()=>{await acesso.Exigir(Id,default,TipoUsuario.Garcom,TipoUsuario.Gerente);return await produtos.ListarCardapio(null);});
     [HttpGet("comandas/{id:guid}")] public Task<IActionResult> Comanda(Guid id,CancellationToken ct)=>Executar(async()=>await consulta.Comanda(Id,id,ct));
+    [HttpGet("retiradas")] public Task<IActionResult> Retiradas(CancellationToken ct)=>Executar(async()=>await consulta.Retiradas(Id,ct));
+    [HttpGet("historico-itens")] public Task<IActionResult> HistoricoItens(CancellationToken ct,DateOnly? dia=null,int? mesaId=null,string? uso=null,int pagina=1)
+        =>Executar(async()=>await consulta.HistoricoItens(Id,dia,mesaId,uso,pagina,ct));
     [HttpPost("acomodar")] public Task<IActionResult> Acomodar(AcomodarMesaDTO dto,CancellationToken ct)=>Executar(async()=>new{id=await comandas.Acomodar(Id,dto,ct)});
     [HttpPost("rodadas")] public Task<IActionResult> Adicionar(AdicionarRodadaDTO dto,CancellationToken ct)=>Alterar(()=>comandas.Adicionar(Id,dto,ct));
     [HttpPost("itens/corrigir")] public Task<IActionResult> Corrigir(CorrigirItemDTO dto,CancellationToken ct)=>Alterar(()=>comandas.Corrigir(Id,dto,ct));

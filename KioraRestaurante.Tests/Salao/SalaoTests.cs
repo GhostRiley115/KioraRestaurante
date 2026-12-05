@@ -57,14 +57,14 @@ public class SalaoTests
         await Assert.ThrowsAsync<ValidationException>(()=>b.PortariaService.ConfigurarMesa(b.Gerente.Id,new(){MesaId=1,Nome=mesa.Nome,Capacidade=2,Ativa=false,Versao=mesa.Versao,ChaveSolicitacao=Guid.NewGuid()}));
         Assert.Single(await b.Db.AtendimentosMesa.ToListAsync());
     }
-    [Fact] public async Task GarcomOperaSomenteSuasMesasEGerentePodeTransferir()
+    [Fact] public async Task GarconsConsultamMesasEmEquipeESomenteGerentePodeTransferir()
     {
         using var b=new BancoSalao();var id=await b.Abrir();await b.Adicionar(id,1);
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(()=>b.Consulta.Comanda(b.OutroGarcom.Id,id));
+        Assert.Equal(b.Garcom.Id,(await b.Consulta.Comanda(b.OutroGarcom.Id,id)).GarcomId);
         var a=await b.Detalhe(id);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(()=>b.Comandas.Transferir(b.Garcom.Id,new(){AtendimentoId=id,GarcomId=b.OutroGarcom.Id,Versao=a.Versao,ChaveSolicitacao=Guid.NewGuid()}));
         await b.Comandas.Transferir(b.Gerente.Id,new(){AtendimentoId=id,GarcomId=b.OutroGarcom.Id,Versao=a.Versao,ChaveSolicitacao=Guid.NewGuid()});
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(()=>b.Consulta.Comanda(b.Garcom.Id,id));
+        Assert.Equal(b.OutroGarcom.Id,(await b.Consulta.Comanda(b.Garcom.Id,id)).GarcomId);
         Assert.Equal(b.OutroGarcom.Id,(await b.Consulta.Comanda(b.OutroGarcom.Id,id)).GarcomId);
     }
     [Fact] public async Task CorrecaoPreservaHistoricoEAposPreparoSomenteGerente()

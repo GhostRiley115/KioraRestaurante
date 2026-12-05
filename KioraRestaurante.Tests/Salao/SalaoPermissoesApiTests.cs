@@ -29,7 +29,9 @@ public class SalaoPermissoesApiTests
         using var b=new BancoSalao();var id=await b.Abrir();await b.Adicionar(id,1);await b.PrepararItem(id);
         var avisos=new KioraRestaurante.Services.Notificacoes.NotificacaoService(b.Db,new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(),b.Relogio);
         var aviso=Assert.Single((await avisos.Listar(b.Garcom.Id,1)).Itens);
+        Assert.Equal("ItemSalaoPronto",aviso.Tipo);
         Assert.True((await avisos.Detalhe(b.Garcom.Id,aviso.Id)).NaoLida);
+        Assert.Equal("ItemSalaoPronto",(await avisos.Detalhe(b.Garcom.Id,aviso.Id)).Tipo);
         await Assert.ThrowsAsync<KeyNotFoundException>(()=>avisos.Detalhe(b.OutroGarcom.Id,aviso.Id));
         await Assert.ThrowsAsync<KeyNotFoundException>(()=>avisos.Detalhe(b.Cliente.Id,aviso.Id));
         Assert.Equal(1,await avisos.NaoLidas(b.Garcom.Id));

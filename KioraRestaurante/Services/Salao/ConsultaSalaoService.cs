@@ -7,7 +7,7 @@ using KioraRestaurante.Services.Reservas;
 using Microsoft.EntityFrameworkCore;
 namespace KioraRestaurante.Services.Salao;
 
-public class ConsultaSalaoService(AppDbContext db,AcessoSalaoService acesso,TimeProvider relogio)
+public partial class ConsultaSalaoService(AppDbContext db,AcessoSalaoService acesso,TimeProvider relogio)
 {
     public async Task<List<MesaSalaoDTO>> Mesas(int usuarioId,CancellationToken ct=default)
     {
@@ -31,10 +31,9 @@ public class ConsultaSalaoService(AppDbContext db,AcessoSalaoService acesso,Time
     }
     public async Task<ComandaDetalhesDTO> Comanda(int usuarioId,Guid id,CancellationToken ct=default)
     {
-        var u=await acesso.Exigir(usuarioId,ct,TipoUsuario.Garcom,TipoUsuario.Gerente);
+        await acesso.Exigir(usuarioId,ct,TipoUsuario.Garcom,TipoUsuario.Gerente);
         var a=await db.AtendimentosMesa.AsNoTracking().Include(a=>a.Garcom).Include(a=>a.Itens).Include(a=>a.Historico).Include(a=>a.Pagamentos)
             .AsSplitQuery().SingleOrDefaultAsync(a=>a.Id==id,ct)??throw new KeyNotFoundException();
-        if(!AcessoSalaoService.Gestor(u.Tipo)&&a.GarcomId!=usuarioId)throw new UnauthorizedAccessException();
         var subtotal=a.FechadoEmUtc.HasValue?a.SubtotalFechamento:ComandaService.Subtotal(a);
         var total=a.FechadoEmUtc.HasValue?a.TotalFechamento:subtotal-ComandaService.Desconto(a);
         return new(a.Id,a.MesaId,a.NomeMesa,a.NomeGrupo,a.Pessoas,a.GarcomId,a.Garcom.Nome,a.Situacao,DateTime.SpecifyKind(a.AbertoEmUtc,DateTimeKind.Utc),a.FechadoEmUtc.HasValue?DateTime.SpecifyKind(a.FechadoEmUtc.Value,DateTimeKind.Utc):null,a.Versao,

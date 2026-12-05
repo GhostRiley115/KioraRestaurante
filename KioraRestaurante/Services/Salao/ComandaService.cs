@@ -94,12 +94,12 @@ public partial class ComandaService(AppDbContext db,AcessoSalaoService acesso,Co
 
     public async Task Adicionar(int usuarioId,AdicionarRodadaDTO dto,CancellationToken ct=default)
     {
-        var u=await acesso.Exigir(usuarioId,ct,TipoUsuario.Garcom,TipoUsuario.Gerente);Validar(dto);
+        await acesso.Exigir(usuarioId,ct,TipoUsuario.Garcom,TipoUsuario.Gerente);Validar(dto);
         if(dto.Itens==null||dto.Itens.Count is <1 or >30)throw new ValidationException("Envie entre 1 e 30 itens por rodada.");
         foreach(var item in dto.Itens)Validar(item);
         await comandos.Executar(usuarioId,"adicionar-rodada",dto.ChaveSolicitacao,dto,async()=>
         {
-            var a=await Buscar(dto.AtendimentoId,ct);Dono(u,a);SomenteAberta(a);ConferirVersao(a.Versao,dto.Versao);
+            var a=await Buscar(dto.AtendimentoId,ct);SomenteAberta(a);ConferirVersao(a.Versao,dto.Versao);
             foreach(var novo in dto.Itens)
             {
                 var item=Item(a,await ProdutoVendaAtual(novo.ProdutoId,ct),novo,dto.ChaveSolicitacao);
@@ -138,10 +138,10 @@ public partial class ComandaService(AppDbContext db,AcessoSalaoService acesso,Co
     }
     public async Task Entregar(int usuarioId,EntregarItemDTO dto,CancellationToken ct=default)
     {
-        var u=await acesso.Exigir(usuarioId,ct,TipoUsuario.Garcom,TipoUsuario.Gerente);
+        await acesso.Exigir(usuarioId,ct,TipoUsuario.Garcom,TipoUsuario.Gerente);
         await comandos.Executar(usuarioId,"entregar-item",dto.ChaveSolicitacao,dto,async()=>
         {
-            var a=await Buscar(dto.AtendimentoId,ct);Dono(u,a);SomenteAberta(a);ConferirVersao(a.Versao,dto.Versao);
+            var a=await Buscar(dto.AtendimentoId,ct);SomenteAberta(a);ConferirVersao(a.Versao,dto.Versao);
             var item=a.Itens.SingleOrDefault(i=>i.Id==dto.ItemId)??throw new KeyNotFoundException();
             if(item.Situacao!=SituacaoPreparo.Pronto)throw new ValidationException("Somente um item pronto pode ser registrado como entregue.");
             item.Situacao=SituacaoPreparo.Entregue;item.EntregueEmUtc=Agora;item.Versao=Guid.NewGuid();Alterada(a);

@@ -67,6 +67,7 @@ public class PreparoItemDTO : ComandoSalaoDTO
     public Guid? ItemSalaoId { get; set; }
     public int? ItemDeliveryId { get; set; }
     [Required] public string Acao { get; set; } = "";
+    [StringLength(400),System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? Motivo { get; set; }
 }
 public record MesaSalaoDTO(int Id,string Nome,int Capacidade,bool Habilitada,string Situacao,Guid Versao,
     Guid? AtendimentoId,string? Garcom,int? GarcomId,int? Pessoas,DateTime? AbertoEmUtc);
@@ -85,3 +86,11 @@ public record ResumoContaSalaoDTO(Guid Id,string Mesa,string Garcom,DateTime Fec
 public record ComparacaoSalaoDTO(TotaisDiaSalaoDTO Atual,TotaisDiaSalaoDTO Comparado);
 public class ChamarGrupoDTO : ComandoSalaoDTO { public int MesaId { get; set; } }
 public class CancelarGrupoDTO : ChegadaReservaDTO { [Required,StringLength(400)] public string Motivo { get; set; } = ""; }
+
+// A fila usa o estado atual do item; avisos antigos não representam uma retirada ainda pendente.
+public record ItemOperacaoSalaoDTO(Guid ItemId,Guid AtendimentoId,int MesaId,string Mesa,string Nome,int Quantidade,
+    string? Observacao,string? Composicao,SituacaoPreparo Situacao,DateTime EnviadoEmUtc,DateTime? ProntoEmUtc,
+    DateTime? EntregueEmUtc,Guid VersaoItem,Guid VersaoAtendimento,bool PodeRetomarPreparo);
+public record MesaHistoricoOpcaoDTO(int Id,string Nome);
+public record PaginaItensSalaoDTO(List<ItemOperacaoSalaoDTO> Itens,int Pagina,int TotalPaginas,int TotalItens,
+    List<MesaHistoricoOpcaoDTO>? Mesas=null);

@@ -135,14 +135,16 @@ O fluxo de recuperação de senha do site continua disponível. O aplicativo pod
 As operações, DTOs, versões, idempotência, recebimentos externos e permissões estão descritos em [API da equipe e do salão](API-EQUIPE-E-SALAO.md).
 
 - Portaria consulta mesas/grupos e registra chegada/fila; não acomoda nem abre comanda.
-- Garçom opera suas mesas; gestão pode intervir/transferir.
-- Cozinha inicia preparo e marca pronto; garçom confirma entrega.
+- Qualquer garçom consulta comandas abertas, lança itens e confirma entregas. Correções antes do preparo, fechamento e liberação continuam com o responsável ou a gestão; após iniciar preparo, somente a gestão corrige.
+- Cozinha inicia preparo e marca pronto; garçom confirma entrega. Os históricos têm filtros por data e mesa. Um item físico pronto ainda não entregue pode voltar ao preparo com um motivo registrado.
 - Fechar a conta registra o recebimento externo e deixa a mesa aguardando limpeza; liberar a mesa é outra ação.
 - Gerente e administrador consultam vendas físicas, descontos justificados e equipe conforme suas permissões.
 
 Para o aplicativo físico, use `/api/salao/comandas/*` e `/api/salao/relatorio`. `/api/admin/pedidos` e `/api/admin/painel` consultam delivery e não devem alimentar comandas ou relatório físico.
 
 `GET /api/salao/cozinha?origem=salao` retorna somente itens físicos; `origem=delivery` retorna delivery. Sem o filtro, a cozinha compartilhada do site continua vendo ambos. Cada item mantém sua origem e seu identificador próprio; o filtro não altera as regras de permissão.
+
+O aplicativo usa `GET /api/salao/retiradas` para os pratos atualmente prontos e `GET /api/salao/historico-itens` para entregas e pratos finalizados. Esses avisos operacionais não são a lista permanente de notificações. Publique a API com essas rotas antes de instalar o app atualizado.
 
 ## Validação, erros e repetição
 

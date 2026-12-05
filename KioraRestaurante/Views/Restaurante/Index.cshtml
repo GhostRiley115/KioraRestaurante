@@ -13,7 +13,7 @@
 <section class="equipe-box equipe-mesa-card" data-mesa data-estado="@status" data-minha="@(mesa.GarcomId?.ToString()==meuId?"true":"false")" data-busca="@mesa.Nome @mesa.Garcom">
 <div class="equipe-card-topo"><span class="equipe-status estado-@status">@(mesa.Situacao=="Livre"?"Disponível":mesa.Situacao)</span><span class="admin-suave">@mesa.Capacidade lugares</span></div>
 <h2>@mesa.Nome</h2>
-@if(mesa.AtendimentoId.HasValue){<p class="equipe-mesa-grupo">@mesa.Pessoas pessoa(s) à mesa</p><p class="admin-suave">Responsável: @mesa.Garcom<br/>Desde @HorarioRestaurante.ParaLocal(mesa.AbertoEmUtc!.Value).ToString("HH:mm")</p>@if(propria){<a class="admin-botao @(status=="limpeza"?"admin-botao-secundario":"")" asp-action="Comanda" asp-route-id="@mesa.AtendimentoId">@(status=="limpeza"?"Conferir e liberar mesa":"Abrir atendimento")</a>}else{<p class="admin-suave">Atendimento de outro garçom.</p>}}
+@if(mesa.AtendimentoId.HasValue){<p class="equipe-mesa-grupo">@mesa.Pessoas pessoa(s) à mesa</p><p class="admin-suave">Responsável: @mesa.Garcom<br/>Desde @HorarioRestaurante.ParaLocal(mesa.AbertoEmUtc!.Value).ToString("HH:mm")</p><a class="admin-botao @(status=="limpeza"?"admin-botao-secundario":"")" asp-action="Comanda" asp-route-id="@mesa.AtendimentoId">@(status=="limpeza"&&propria?"Conferir e liberar mesa":"Abrir atendimento")</a>}
 else if(mesa.Habilitada){
 @if(chamada!=null){<p><strong>@chamada.Nome</strong> aguarda acomodação.</p>}else{<p class="admin-suave">Pronta para receber um novo grupo.</p>}
 <details class="equipe-acomodacao"><summary class="equipe-abrir-form">@(chamada!=null?"Acomodar grupo chamado":"Iniciar atendimento")</summary><form asp-action="Acomodar" method="post" class="equipe-form">

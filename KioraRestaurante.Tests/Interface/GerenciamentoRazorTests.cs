@@ -63,9 +63,9 @@ public class GerenciamentoRazorTests
             var b=WebApplication.CreateBuilder(new WebApplicationOptions{ApplicationName=typeof(AdminService).Assembly.GetName().Name,ContentRootPath=Path.GetTempPath(),EnvironmentName="Testing"});
             b.Services.AddDataProtection().UseEphemeralDataProtectionProvider();b.Services.AddSingleton<TimeProvider>(TimeProvider.System);b.Services.AddControllersWithViews().AddApplicationPart(typeof(AdminService).Assembly);_app=b.Build();_app.MapControllerRoute("default","{controller=Home}/{action=Index}/{id?}");
         }
-        public async Task<string> Render<T>(string caminho,T model,string cargo,string? acaoFiltro=null,string controller="Admin")
+        public async Task<string> Render<T>(string caminho,T model,string cargo,string? acaoFiltro=null,string controller="Admin",int usuarioId=1)
         {
-            using var scope=_app.Services.CreateScope();var http=new DefaultHttpContext{RequestServices=scope.ServiceProvider,User=new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role,cargo)],"teste"))};http.Request.Scheme="https";http.Request.Host=new("localhost");http.SetEndpoint(new Endpoint(_=>Task.CompletedTask,new EndpointMetadataCollection(),"Teste Razor"));
+            using var scope=_app.Services.CreateScope();var http=new DefaultHttpContext{RequestServices=scope.ServiceProvider,User=new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role,cargo),new Claim(ClaimTypes.NameIdentifier,usuarioId.ToString())],"teste"))};http.Request.Scheme="https";http.Request.Host=new("localhost");http.SetEndpoint(new Endpoint(_=>Task.CompletedTask,new EndpointMetadataCollection(),"Teste Razor"));
             var route=new RouteData();route.Values["controller"]=controller;route.Values["action"]="Index";
             var action=new ActionContext(http,route,new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());var view=scope.ServiceProvider.GetRequiredService<IRazorViewEngine>().GetView(null,caminho,false);Assert.True(view.Success);
             var dados=new ViewDataDictionary<T>(new EmptyModelMetadataProvider(),new ModelStateDictionary()){Model=model};if(acaoFiltro!=null)dados["AcaoRelatorio"]=acaoFiltro;
